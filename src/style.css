@@ -376,24 +376,35 @@ a.medal-counter:hover { background: #ecddf6; }
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  height: clamp(302px, 35vw, 435px);
+  container-type: size;
+  height: clamp(310px, 39vw, 465px);
   background: #d8e5c1;
 }
 .scene-room, .scene-castle { background: #e3d1ec; }
-.scene-bg { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover; object-position: center 56%; }
-.scene-room .scene-bg { object-position: center 49%; }
-.scene-castle .scene-bg { object-position: center 48%; }
-.scene.closer .scene-bg { transform: scale(1.11); }
-.scene.moving .scene-bg { animation: pan 5s ease-out both; }
-.scene.flight .scene-bg { animation: flight 5s ease-out both; }
-.scene::after {
+.scene-world {
+  --world-height: max(100cqh, calc(100cqw * 2 / 3));
+  --world-width: calc(var(--world-height) * 1.5);
   position: absolute;
-  z-index: -1;
-  content: "";
-  inset: 60% 0 0;
-  background: linear-gradient(transparent, #25202e29);
+  z-index: 0;
+  top: calc((100cqh - var(--world-height)) * .72);
+  left: 50%;
+  width: var(--world-width);
+  height: var(--world-height);
+  translate: -50% 0;
+  scale: var(--camera-scale, 1);
+  transform-origin: 50% 68%;
 }
-.scene-enter:not(.moving, .flight) > .scene-bg { animation: scene-appear .44s ease-out; }
+.scene-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.scene.closer .scene-world { transform: scale(1.035); }
+.scene.moving .scene-world { animation: follow-path 1.8s ease-out both; }
+.scene.flight .scene-world { animation: flight 5s ease-out both; }
+.scene-enter:not(.moving, .flight) .scene-world { animation: scene-appear .35s ease-out; }
+@keyframes scene-appear { from { opacity: .8; } }
+@keyframes follow-path { from { transform: scale(1.025); } to { transform: scale(1.045); } }
+@keyframes flight { from { transform: scale(1.035); } to { transform: scale(1.09) translateX(1%); } }
+
+.scene-overlay { position: absolute; z-index: 1; inset: 0; pointer-events: none; }
+.scene-overlay button { pointer-events: auto; }
 .scene-place {
   z-index: 3;
   position: absolute;
@@ -414,40 +425,153 @@ a.medal-counter:hover { background: #ecddf6; }
 
 .sprite {
   position: absolute;
-  z-index: 1;
+  z-index: var(--depth);
   left: var(--x);
-  bottom: var(--base);
-  width: auto;
+  top: var(--y);
   height: var(--size);
-  transform: translateX(-50%);
+  aspect-ratio: var(--ratio);
+  translate: -50% -100%;
+  transform-origin: 50% 100%;
   pointer-events: none;
 }
 .sprite img {
-  width: auto;
-  max-width: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
   height: 100%;
-  transform-origin: center 92%;
-  filter: drop-shadow(0 5px 4px #2c212949);
-  animation: idle 3.7s ease-in-out infinite;
 }
-.sprite:nth-of-type(even) img { animation-delay: -.9s; }
-.sprite.is-talking img { animation: speaking 2s ease-in-out infinite; }
-.sprite.walk { animation: walk-in 1.6s ease-out both; }
-.sprite.back { animation: walk-back 1.5s ease-out both; }
-.sprite.call-out img { animation: call-out .85s ease-out both; }
-@keyframes scene-appear { from { opacity: .62; } to { opacity: 1; } }
-@keyframes pan { from { transform: scale(1.07) translateX(2%); } to { transform: scale(1.13) translateX(-1%); } }
-@keyframes flight { from { transform: scale(1.05) translate(-2%, 2%); } to { transform: scale(1.13) translate(2%, -2%); } }
-@keyframes idle { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-3px) rotate(.8deg); } }
-@keyframes speaking {
-  0%, 100% { transform: translateY(0) rotate(0); }
-  25% { transform: translateY(-5px) rotate(-1.3deg); }
-  48% { transform: translateY(0) rotate(.7deg); }
-  70% { transform: translateY(-3px) rotate(-.8deg); }
+.sprite-figure { transform-origin: 50% 99%; animation: breathe 4s ease-in-out infinite; }
+.sprite.is-talking > .sprite-figure { animation: speaking 2.5s ease-in-out infinite; }
+.sprite.call-out > .sprite-figure { animation: call-out .8s ease-out; }
+
+.sprite-shadow {
+  position: absolute;
+  bottom: -2.6%;
+  left: 22%;
+  width: 74%;
+  height: 6.8%;
+  transform-origin: 38% 50%;
+  background: radial-gradient(ellipse at 43% 46%, #44282190 0%, #44282155 24%, #44282120 52%, #44282100 74%);
 }
-@keyframes walk-in { from { transform: translateX(-115%) translateY(2px); } 35% { transform: translateX(-89%) translateY(-5px); } 70% { transform: translateX(-62%) translateY(-3px); } to { transform: translateX(-50%); } }
-@keyframes walk-back { from { transform: translateX(6%) translateY(2px); } 38% { transform: translateX(-18%) translateY(-5px); } 70% { transform: translateX(-38%) translateY(-3px); } to { transform: translateX(-50%); } }
-@keyframes call-out { 0%, 100% { transform: scale(1); } 35% { transform: translateY(-5px) scale(1.06) rotate(-4deg); } }
+.sprite-shadow::before {
+  content: "";
+  position: absolute;
+  inset: 11% -45% -22% 24%;
+  transform: skewX(-28deg) rotate(8deg);
+  background: radial-gradient(ellipse at 37% 43%, #51352c55, #51352c28 39%, transparent 70%);
+}
+.sprite[data-role="hedge"] .sprite-shadow { height: 14%; left: 13%; width: 83%; bottom: -3.8%; }
+
+.sprite-moving, .passer {
+  --cycle: calc(var(--time) / 2);
+  --origin-x: calc(var(--world-width) * var(--move-x));
+  --origin-y: calc(var(--world-height) * var(--move-y));
+  animation: walk-across var(--time) linear both;
+}
+.passer {
+  --cycle: 1.1s;
+  opacity: 0;
+  filter: saturate(.78);
+  animation: passer-across var(--time) var(--delay) linear infinite;
+}
+.sprite.sprite-moving > .sprite-figure { animation: stand-at-end var(--time) step-end both; }
+.walk-cycle {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: scaleX(var(--facing));
+  animation: walk-until-end var(--time) step-end both;
+}
+.passer > .sprite-figure { visibility: hidden; }
+.passer .walk-cycle { opacity: 1; animation: none; }
+.walk-body {
+  clip-path: inset(0 0 calc(100% - var(--seam)) 0);
+  transform-origin: 53% 63%;
+  animation: carry-body calc(var(--cycle) / 2) ease-in-out infinite;
+}
+.walk-leg {
+  position: absolute;
+  inset: 0;
+  transform-origin: var(--hip);
+  animation: take-stride var(--cycle) ease-in-out infinite;
+}
+.walk-shin { transform-origin: var(--knee); animation: flex-knee var(--cycle) ease-in-out infinite; }
+.walk-leg-1, .walk-leg-1 .walk-shin { animation-delay: calc(var(--cycle) / -2); }
+.walk-thigh, .walk-shin { clip-path: var(--leg-mask); }
+.walk-thigh { mask-image: linear-gradient(#000 calc(var(--knee-y) - 2%), transparent calc(var(--knee-y) + 4%)); }
+.walk-shin { mask-image: linear-gradient(transparent calc(var(--knee-y) - 4%), #000 calc(var(--knee-y) + 1%)); }
+
+.sprite-moving .sprite-shadow, .passer .sprite-shadow {
+  animation: step-shadow calc(var(--cycle) / 2) ease-in-out 4;
+}
+.passer .sprite-shadow { animation-iteration-count: infinite; }
+
+@keyframes breathe { 50% { transform: scaleY(1.008) rotate(.26deg); } }
+@keyframes speaking { 34% { transform: scaleY(1.013) rotate(-.65deg); } 69% { transform: rotate(.42deg); } }
+@keyframes call-out { 42% { transform: scale(1.04) rotate(-2deg); } }
+@keyframes walk-across {
+  from { transform: translate(var(--origin-x), var(--origin-y)) scale(var(--start-scale)); }
+  to { transform: none; }
+}
+@keyframes passer-across {
+  0% { opacity: 0; transform: translate(var(--origin-x), var(--origin-y)) scale(var(--start-scale)); }
+  10%, 89% { opacity: .86; }
+  100% { opacity: 0; transform: none; }
+}
+@keyframes walk-until-end { from { opacity: 1; } to { opacity: 0; } }
+@keyframes stand-at-end { from { opacity: 0; } to { opacity: 1; } }
+@keyframes take-stride {
+  0%, 100% { transform: rotate(-17deg); }
+  30% { transform: rotate(3deg); }
+  58% { transform: rotate(15deg); }
+  79% { transform: rotate(-4deg) translateY(-1.5%); }
+}
+@keyframes flex-knee {
+  0%, 100% { transform: rotate(1deg); }
+  37% { transform: rotate(4deg); }
+  68% { transform: rotate(27deg); }
+  83% { transform: rotate(12deg); }
+}
+@keyframes carry-body { 50% { transform: translateY(-.8%) rotate(.65deg); } }
+@keyframes step-shadow { 50% { transform: scaleX(1.13); opacity: .78; } }
+
+.wind-patch {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  mask-image: radial-gradient(ellipse var(--rx) var(--ry) at var(--mx) var(--my), #000 23%, transparent 95%);
+  transform-origin: var(--anchor);
+  animation: sway var(--flutter) var(--offset) ease-in-out infinite alternate;
+}
+@keyframes sway {
+  from { transform: rotate(-.9deg) skewX(-.65deg); }
+  to { transform: rotate(1.05deg) skewX(.8deg); }
+}
+.wind-leaves { position: absolute; z-index: 88; inset: 0; pointer-events: none; }
+.wind-leaf {
+  --tip: #d8d77f;
+  --tint: #708747;
+  --drift-x: calc(var(--world-width) * var(--dx));
+  --drift-y: calc(var(--world-height) * var(--dy));
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: clamp(5px, 1cqw, 12px);
+  height: clamp(3px, .5cqw, 7px);
+  border-radius: 85% 10% 80% 18%;
+  background: linear-gradient(157deg, var(--tip) 16%, var(--tint) 76%);
+  opacity: 0;
+  animation: leaf-drift var(--period) var(--offset) ease-in-out infinite;
+}
+.wind-leaf.gold { --tip: #f1db8c; --tint: #ac8136; }
+.wind-leaf.petal { --tip: #fff4d9; --tint: #d58e9a; }
+@keyframes leaf-drift {
+  0% { transform: translate(0, 0) rotate(15deg); opacity: 0; }
+  18% { opacity: .85; }
+  48% { transform: translate(calc(var(--drift-x) * .52), calc(var(--drift-y) * .35)) rotate(105deg) scaleX(.65); }
+  83% { opacity: .76; }
+  100% { transform: translate(var(--drift-x), var(--drift-y)) rotate(220deg); opacity: 0; }
+}
 
 .scene-particles i {
   position: absolute;
@@ -733,7 +857,6 @@ a.medal-counter:hover { background: #ecddf6; }
 
 .bonus-page { max-width: 940px; margin-inline: auto; }
 .bonus-page .scene { height: clamp(210px, 27vw, 334px); }
-.bonus-page .sprite { height: 32%; }
 .bonus-exercise h3, .bonus-exercise > .button { margin-block: 11px 4px; }
 .bonus-message { padding: 11px 13px; border-radius: 12px; background: #f7f0fb; }
 .bonus-finish .end-actions { margin-top: 15px; }
@@ -798,7 +921,7 @@ a.medal-counter:hover { background: #ecddf6; }
   .play-top .button { padding-inline: 6px; font-size: .86rem; }
   .play-top h1 { font-size: clamp(1.51rem, 6.7vw, 2.25rem); }
   .storybook { border-radius: 18px; }
-  .scene { height: clamp(210px, 64vw, 340px); }
+  .scene { --camera-scale: 1.16; height: clamp(210px, 64vw, 340px); }
   .scene-place { top: 7px; left: 8px; font-size: .74rem; padding: 4px 7px; border-radius: 9px; }
   .scene-display { top: 29%; right: 3%; width: min(160px, 36%); min-height: 97px; padding: 5px; border-radius: 13px; }
   .display-icon { width: 29px; font-size: .94rem; border-radius: 8px; }

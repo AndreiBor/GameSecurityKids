@@ -1,6 +1,7 @@
 import { bonus, chapters, clues } from './stories.js';
-import { characters, displays, stages } from './illustrations.js';
+import { characters, displays, stages } from './illustrations.js?v=3';
 import { icon } from './icons.js';
+import { worldView } from './stage.js';
 
 const app = document.querySelector('#app');
 const mapLink = document.querySelector('#map-link');
@@ -178,14 +179,6 @@ function home() {
     </section>`;
 }
 
-function sprite(actor, speaker) {
-  const talking = (actor.name === 'detective' ? 'hedge' : actor.name) === speaker;
-  return `
-    <div class="sprite ${actor.motion} ${talking ? 'is-talking' : ''}" style="--x:${actor.left}%;--size:${actor.size}%;--base:${actor.bottom}%">
-      <img src="${art(actor.name)}" alt="">
-    </div>`;
-}
-
 function display(panel, hotspot) {
   if (!panel) return '';
   const style = `scene-display display-${panel.tone}`;
@@ -199,23 +192,23 @@ function display(panel, hotspot) {
 }
 
 function stageView(stage, { speaker, mood, hotspot, animate = false, found = false } = {}) {
-  const packed = found ? stage.actors.map((actor) => actor.name === 'hedge' ? { ...actor, name: 'detective' } : actor) : stage.actors;
   return `
-    <div class="scene scene-${stage.image} ${stage.effect ?? ''} ${animate ? 'scene-enter' : ''}" data-stage="${stage.place}">
-      <img class="scene-bg" src="${art(stage.image)}" alt="" width="1440" height="960">
-      <span class="scene-place">${icon('pin')} ${stage.place}</span>
-      <span class="scene-particles" aria-hidden="true"><i></i><i></i><i></i></span>
-      ${packed.map((actor) => sprite(actor, speaker)).join('')}
-      ${display(displays[stage.display], hotspot)}
-      ${mood && mood !== 'calm' && speaker !== 'lera' ? `
-        <div class="reaction">
-          <img src="${art(`lera-${mood}`)}" alt="${moodLabels[mood]}">
-        </div>` : ''}
-      ${hotspot && !hotspot.display ? `
-        <button type="button" class="hotspot" data-action="choose" data-value="${hotspot.choice}"
-          style="--hx:${hotspot.x}%;--hy:${hotspot.y}%" title="${hotspot.label}" aria-label="${hotspot.label}">
-          ${icon(hotspot.icon)}
-        </button>` : ''}
+    <div class="scene scene-${stage.image} ${stage.effect ?? ''} ${animate ? 'scene-enter' : ''}"
+      data-stage="${stage.place}" data-speaker="${speaker ?? ''}" data-detective="${found}">
+      ${worldView(stage, speaker, found)}
+      <div class="scene-overlay">
+        <span class="scene-place">${icon('pin')} ${stage.place}</span>
+        ${display(displays[stage.display], hotspot)}
+        ${mood && mood !== 'calm' && speaker !== 'lera' ? `
+          <div class="reaction">
+            <img src="${art(`lera-${mood}`)}" alt="${moodLabels[mood]}">
+          </div>` : ''}
+        ${hotspot && !hotspot.display ? `
+          <button type="button" class="hotspot" data-action="choose" data-value="${hotspot.choice}"
+            style="--hx:${hotspot.x}%;--hy:${hotspot.y}%" title="${hotspot.label}" aria-label="${hotspot.label}">
+            ${icon(hotspot.icon)}
+          </button>` : ''}
+      </div>
     </div>`;
 }
 
@@ -425,8 +418,37 @@ function bonusView() {
     </section>`;
 }
 
+function renderStory(id, animate) {
+  const view = story(id, animate);
+  const current = !animate && app.querySelector(`.play-${id}[data-node]`);
+  if (!current) {
+    app.innerHTML = view;
+    return;
+  }
+
+  const template = document.createElement('template');
+  template.innerHTML = view;
+  const next = template.content.querySelector('[data-node]');
+  const scene = current.querySelector('.scene');
+  const nextScene = next?.querySelector('.scene');
+  if (current.dataset.node !== next?.dataset.node || scene.dataset.detective !== nextScene?.dataset.detective) {
+    app.replaceChildren(template.content);
+    return;
+  }
+
+  // Keep the world mounted across lines so a walk or the background wind never starts over.
+  current.dataset.line = next.dataset.line;
+  scene.dataset.speaker = nextScene.dataset.speaker;
+  for (const actor of scene.querySelectorAll('[data-role]')) {
+    actor.classList.toggle('is-talking', actor.dataset.role === scene.dataset.speaker);
+  }
+  for (const selector of ['.scene-overlay', '.dialogue-area', '#audio-status']) {
+    current.querySelector(selector).replaceWith(next.querySelector(selector));
+  }
+}
+
 function render(focus = '', animate = false) {
-  if (route.name === 'story') app.innerHTML = story(route.id, animate);
+  if (route.name === 'story') renderStory(route.id, animate);
   else if (route.name === 'album') app.innerHTML = album();
   else if (route.name === 'bonus') app.innerHTML = bonusView();
   else app.innerHTML = home();
