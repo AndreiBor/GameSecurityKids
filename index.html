@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#fbf7ed">
+    <meta name="description" content="Два иллюстрированных приключения о личной безопасности и безопасности в интернете для детей 6–10 лет.">
+    <title>Мир безопасных приключений</title>
+    <link rel="icon" href="assets/art/favicon.png" type="image/png">
+    <link rel="preload" href="assets/fonts/nunito-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="src/style.css">
+    <script type="module" src="src/game.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#content">К содержанию</a>
+    <header class="topbar">
+      <div class="wrap topbar-inner">
+        <a class="brand" href="#" aria-label="Мир безопасных приключений, главное меню">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7.5c-2.5-1.8-5.6-2-9-1v12.6c3.4-1 6.5-.8 9 1 2.5-1.8 5.6-2 9-1V6.5c-3.4-1-6.5-.8-9 1v12.6"/><path d="M12 1.5v3M8.5 2.8l1.2 1.5m5.8-1.5-1.2 1.5"/></svg>
+          </span>
+          <span class="brand-name">Мир безопасных<br>приключений</span>
+        </a>
+        <nav class="topbar-nav" aria-label="Разделы игры">
+          <a id="map-link" class="nav-link" href="#map">
+            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6zm6-3v15m6-12v15"/></svg>
+            <span>Карта</span>
+          </a>
+          <a id="album-link" class="nav-link nav-album" href="#album">
+            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3h8v4l-4 3-4-3V3zm4 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 3v4m-2-2h4"/></svg>
+            <span>Мои награды</span>
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap" id="content" tabindex="-1">
+      <div id="app"></div>
+      <noscript>Для запуска игры включи JavaScript в настройках браузера.</noscript>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-inner">
+        <span>Мир безопасных приключений</span>
+        <span>Демо · Версия 0.1</span>
+      </div>
+    </footer>
+  </body>
+</html>
