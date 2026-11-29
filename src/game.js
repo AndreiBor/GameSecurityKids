@@ -72,11 +72,8 @@ function currentRoute() {
 }
 
 function navigate(hash) {
-  if (location.hash === hash) {
-    enterRoute(true);
-  } else {
-    location.hash = hash;
-  }
+  if (location.hash !== hash) history.pushState(null, '', hash);
+  enterRoute(true);
 }
 
 function enterRoute(focus = false) {
@@ -91,6 +88,7 @@ function enterRoute(focus = false) {
   } else {
     window.scrollTo(0, 0);
   }
+  narrateDialogue();
 }
 
 function action(label, actionName, { style = 'primary', glyph = 'arrow', value = '' } = {}) {
@@ -460,6 +458,7 @@ function refreshStory(id, run, animate = false) {
   if (animate && scene?.getBoundingClientRect().top < 0) {
     scene.scrollIntoView({ block: 'start' });
   }
+  narrateDialogue();
 }
 
 function moveTo(id, run, target) {
@@ -522,11 +521,16 @@ function stopAudio() {
   resetListen(entry.button);
 }
 
-async function playAudio(button) {
+function narrateDialogue() {
+  const button = app.querySelector('.dialogue-tools [data-action="listen"]');
+  if (button) playAudio(button, true);
+}
+
+async function playAudio(button, automatic = false) {
   const alreadyPlaying = playing?.button === button;
   stopAudio();
   if (alreadyPlaying) return;
-  const audio = new Audio(`assets/audio/${button.dataset.value}.mp3`);
+  const audio = new Audio(`assets/audio/${button.dataset.value}.mp3?v=2`);
   const entry = { audio, button };
   playing = entry;
   button.innerHTML = `${icon('stop')}<span>Стоп</span>`;
@@ -539,10 +543,14 @@ async function playAudio(button) {
   }, { once: true });
   try {
     await audio.play();
-  } catch {
+  } catch (error) {
     if (playing === entry) {
       stopAudio();
-      if (feedback) feedback.textContent = 'Не удалось включить озвучку. Попробуй ещё раз.';
+      if (feedback) {
+        feedback.textContent = automatic && error.name === 'NotAllowedError'
+          ? 'Нажми «Послушать», чтобы услышать реплику.'
+          : 'Не удалось включить озвучку. Попробуй ещё раз.';
+      }
     }
   }
 }
@@ -564,6 +572,13 @@ function changeBonus(actionName, value) {
 }
 
 app.addEventListener('click', (event) => {
+  const storyLink = event.target.closest('a[href^="#play/"]');
+  if (storyLink && event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+    event.preventDefault();
+    navigate(storyLink.hash);
+    return;
+  }
+
   const button = event.target.closest('button[data-action]');
   if (!button) return;
   const { action: actionName, value } = button.dataset;
